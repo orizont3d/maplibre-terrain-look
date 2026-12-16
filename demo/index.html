@@ -1,0 +1,102 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Alexa Cristina (MapTheClouds)
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>maplibre-terrain-look demo</title>
+    <style>
+      html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; color: #1d1d1d; }
+      #map { position: absolute; inset: 0; }
+      .panel {
+        position: absolute; top: 12px; left: 12px; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 24px);
+        overflow: auto; box-sizing: border-box; padding: 12px 14px; background: #ffffff; border-radius: 6px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+      .panel h1 { font-size: 16px; margin: 0 0 6px; }
+      .panel h2 { font-size: 14px; margin: 12px 0 4px; }
+      .panel fieldset { border: 1px solid #767676; border-radius: 4px; margin: 8px 0; padding: 6px 10px 8px; }
+      .panel legend { font-weight: 600; padding: 0 4px; }
+      .row { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+      .row label { flex: 1; }
+      .panel select, .panel button { font: inherit; color: #1d1d1d; background: #f2f2f2; border: 1px solid #767676; border-radius: 4px; padding: 3px 6px; }
+      .panel input[type="range"] { flex: 1; }
+      .panel :focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
+      table.legend { border-collapse: collapse; width: 100%; }
+      table.legend caption { text-align: left; font-weight: 600; padding-bottom: 4px; }
+      table.legend th, table.legend td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #d0d0d0; font-weight: normal; }
+      .swatch { display: inline-block; width: 22px; height: 14px; border: 1px solid #1d1d1d; vertical-align: middle; }
+      .swatch.nodata { background-image: repeating-linear-gradient(45deg, #8a8a8a 0 2px, transparent 2px 5px); }
+      .bar { width: 100%; height: 14px; border: 1px solid #1d1d1d; box-sizing: border-box; margin: 4px 0 8px; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      #status { min-height: 1.4em; }
+    </style>
+  </head>
+  <body>
+    <div id="map" role="region" aria-label="Map of the Inn valley with terrain styling"></div>
+    <section class="panel" aria-labelledby="title">
+      <h1 id="title">Terrain look</h1>
+      <p id="status" aria-live="polite">Loading the terrain...</p>
+
+      <fieldset>
+        <legend>Hypsometric tint</legend>
+        <div class="row"><input type="checkbox" id="tint-on" checked /><label for="tint-on">Show the tint</label></div>
+        <div class="row"><label for="tint-ramp">Ramp</label>
+          <select id="tint-ramp">
+            <option value="higher-lighter">Higher is lighter</option>
+            <option value="humid">Humid lowlands</option>
+            <option value="bathymetry">Bathymetry (depths)</option>
+            <option value="land-sea">Land and sea (coast at the sea level)</option>
+          </select></div>
+        <div class="row"><label for="tint-opacity">Opacity</label><input type="range" id="tint-opacity" min="0.1" max="1" step="0.05" value="0.55" /></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Shading</legend>
+        <div class="row"><label for="shade">Hillshade</label>
+          <select id="shade">
+            <option value="off">Off</option>
+            <option value="sun">One light</option>
+            <option value="multi" selected>Four colored lights</option>
+            <option value="chromatic">Chromatic (three lights)</option>
+          </select></div>
+        <div class="row"><label for="azimuth">Sun azimuth</label><input type="range" id="azimuth" min="0" max="359" step="1" value="315" /></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contour lines</legend>
+        <div class="row"><input type="checkbox" id="contours-on" checked /><label for="contours-on">Show the lines</label></div>
+        <div class="row"><label for="steps">Intervals</label>
+          <select id="steps">
+            <option value="default">By zoom (200 to 10 m)</option>
+            <option value="topo">Topographic steps</option>
+            <option value="fixed">Fixed 100 m</option>
+          </select></div>
+        <div class="row"><input type="checkbox" id="labels" checked /><label for="labels">Heights on the index lines</label></div>
+        <div class="row"><input type="checkbox" id="ink" checked /><label for="ink">Ink that follows the tint</label></div>
+        <div class="row"><label for="rise">Reveal</label><input type="range" id="rise" min="0" max="1" step="0.01" value="1" aria-describedby="rise-note" /></div>
+        <p id="rise-note" class="sr-only">Draws the lines from the lowest height up to the highest.</p>
+        <div class="row"><button type="button" id="play">Play the reveal</button></div>
+        <p id="interval" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Terrain and aids</legend>
+        <div class="row"><input type="checkbox" id="terrain-on" checked /><label for="terrain-on">3D terrain</label></div>
+        <div class="row"><label for="exag">Exaggeration</label><input type="range" id="exag" min="1" max="4" step="0.5" value="1.5" /></div>
+        <div class="row"><input type="checkbox" id="ruler" /><label for="ruler">Altitude ruler (500 m)</label></div>
+        <div class="row"><input type="checkbox" id="cage" /><label for="cage">Reference grid</label></div>
+        <div class="row"><input type="checkbox" id="ring" /><label for="ring">Zone ring (1 km)</label></div>
+      </fieldset>
+
+      <section id="legend" aria-labelledby="legend-title">
+        <h2 id="legend-title">Legend</h2>
+        <div class="bar" id="legend-bar" aria-hidden="true"></div>
+        <table class="legend" id="legend-table"></table>
+        <p id="legend-summary" class="sr-only"></p>
+      </section>
+    </section>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
